@@ -158,7 +158,7 @@ struct PhoneVerificationViewModelTests {
 
     // MARK: - clearError
 
-    @Test("clearError clears the current error")
+    @Test("clearError clears the current error AND wipes the rejected OTP")
     func clearErrorClears() async {
         let mock = MockPhoneVerificationService()
         mock.confirmOTPError = APIError(error: "Bad", code: "PHONE_VERIFICATION_FAILED")
@@ -168,6 +168,27 @@ struct PhoneVerificationViewModelTests {
 
         vm.clearError()
         #expect(vm.error == nil)
+        #expect(vm.otp == "", "the rejected code must be wiped so the user can re-enter without manually backspacing six digits")
+    }
+
+    @Test("After clearError, retyping the same 6 digits re-runs confirm (regression: stale-OTP short-circuit)")
+    func clearErrorAllowsRetypingSameCode() async {
+        let mock = MockPhoneVerificationService()
+        mock.confirmOTPError = APIError(error: "Bad", code: "PHONE_VERIFICATION_FAILED")
+        let vm = makeVM(mock: mock)
+        await vm.updateOTP("123456")
+        #expect(vm.error == .invalidCode)
+        #expect(mock.confirmedCalls.count == 1)
+
+        vm.clearError()
+        // Mock now succeeds; user retypes the SAME code that was rejected.
+        // Without the otp = "" reset in clearError, updateOTP would treat
+        // "123456" -> "123456" as a no-op and never re-fire the auto-submit.
+        mock.confirmOTPError = nil
+        await vm.updateOTP("123456")
+
+        #expect(mock.confirmedCalls.count == 2, "auto-submit must re-fire when the user re-enters the same code after dismissing the error")
+        #expect(vm.isVerified)
     }
 
     // MARK: - resend & cooldown
