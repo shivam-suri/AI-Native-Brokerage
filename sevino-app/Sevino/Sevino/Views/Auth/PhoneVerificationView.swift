@@ -110,6 +110,7 @@ struct PhoneVerificationView: View {
             code: $otpInput,
             scale: scale,
             errorState: isOTPRejected,
+            accessibilityHint: L10n.Auth.otpInputA11yHintPhone,
             onCodeChange: { value in
                 Task { await vm.updateOTP(value) }
             }
@@ -235,15 +236,6 @@ private struct PreviewVerificationService: PhoneVerificationServiceProtocol {
 
     func confirmOTP(phoneNumber: String, code: String) async throws {
         if let confirmError { throw confirmError }
-    }
-}
-
-private struct PreviewClock: ClockProtocol {
-    var returnsImmediately: Bool = false
-
-    func sleep(seconds: Int) async throws {
-        if returnsImmediately { return }
-        try await Task.sleep(for: .seconds(86400))
     }
 }
 #endif

@@ -93,8 +93,13 @@ final class PhoneVerificationViewModel {
         await sendOTP()
     }
 
+    /// Clear the error AND wipe the entered OTP. The user has just acknowledged
+    /// a rejected code, so the boxes should reset to empty — otherwise the
+    /// digit-equality short-circuit in `updateOTP` would suppress the auto-submit
+    /// when they re-type the same length, forcing a manual six-character backspace.
     func clearError() {
         error = nil
+        otp = ""
     }
 
     private func sendOTP() async {
